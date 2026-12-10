@@ -23,11 +23,12 @@ final class Validator
         $confirmation = self::stringValue($data, 'password_confirmation', $errors);
 
         if ($name !== null) {
-            $name = trim($name);
-            $length = self::length($name);
+            $nameError = self::nameError($name);
 
-            if ($length < 2 || $length > 100) {
-                $errors['name'] = 'Имя должно содержать от 2 до 100 символов.';
+            if ($nameError !== null) {
+                $errors['name'] = $nameError;
+            } else {
+                $name = trim($name);
             }
         }
 
@@ -103,13 +104,12 @@ final class Validator
             if (!is_string($data['name'])) {
                 $errors['name'] = 'Имя должно быть строкой.';
             } else {
-                $name = trim($data['name']);
-                $length = self::length($name);
+                $nameError = self::nameError($data['name']);
 
-                if ($length < 2 || $length > 100) {
-                    $errors['name'] = 'Имя должно содержать от 2 до 100 символов.';
+                if ($nameError !== null) {
+                    $errors['name'] = $nameError;
                 } else {
-                    $result['name'] = $name;
+                    $result['name'] = trim($data['name']);
                 }
             }
         }
@@ -186,6 +186,21 @@ final class Validator
         }
 
         return $data[$field];
+    }
+
+    private static function nameError(string $name): ?string
+    {
+        if (preg_match('/\p{Cc}/u', $name) === 1) {
+            return 'Имя не должно содержать управляющие символы.';
+        }
+
+        $length = self::length(trim($name));
+
+        if ($length < 2 || $length > 100) {
+            return 'Имя должно содержать от 2 до 100 символов.';
+        }
+
+        return null;
     }
 
     private static function passwordError(string $password): ?string

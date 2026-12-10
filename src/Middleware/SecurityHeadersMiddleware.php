@@ -11,8 +11,11 @@ final class SecurityHeadersMiddleware implements MiddlewareInterface
 {
     public function process(Request $request, callable $next): Response
     {
-        $response = $next($request);
+        return self::apply($next($request));
+    }
 
+    public static function apply(Response $response): Response
+    {
         return $response
             ->withHeader('X-Content-Type-Options', 'nosniff')
             ->withHeader('X-Frame-Options', 'DENY')

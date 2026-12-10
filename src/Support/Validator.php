@@ -1,0 +1,218 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support;
+
+use App\Http\ApiException;
+
+final class Validator
+{
+    /**
+     * @param array<string, mixed> $data
+     * @return array{name: string, email: string, password: string}
+     */
+    public static function registration(array $data): array
+    {
+        $errors = [];
+        $name = self::stringValue($data, 'name', $errors);
+        $email = self::stringValue($data, 'email', $errors);
+        $password = self::stringValue($data, 'password', $errors);
+        $confirmation = self::stringValue($data, 'password_confirmation', $errors);
+
+        if ($name !== null) {
+            $name = trim($name);
+            $length = self::length($name);
+
+            if ($length < 2 || $length > 100) {
+                $errors['name'] = 'Имя должно содержать от 2 до 100 символов.';
+            }
+        }
+
+        if ($email !== null) {
+            $email = mb_strtolower(trim($email));
+
+            if (!filter_var($email, FILTER_VALIDATE_EMAIL) || self::length($email) > 190) {
+                $errors['email'] = 'Укажите корректный email.';
+            }
+        }
+
+        if ($password !== null) {
+            $passwordError = self::passwordError($password);
+
+            if ($passwordError !== null) {
+                $errors['password'] = $passwordError;
+            }
+        }
+
+        if ($password !== null && $confirmation !== null && $password !== $confirmation) {
+            $errors['password_confirmation'] = 'Подтверждение пароля не совпадает.';
+        }
+
+        if ($errors !== []) {
+            throw ApiException::validationFailed($errors);
+        }
+
+        return [
+            'name' => (string) $name,
+            'email' => (string) $email,
+            'password' => (string) $password,
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     * @return array{email: string, password: string}
+     */
+    public static function login(array $data): array
+    {
+        $errors = [];
+        $email = self::stringValue($data, 'email', $errors);
+        $password = self::stringValue($data, 'password', $errors);
+
+        if ($email !== null) {
+            $email = mb_strtolower(trim($email));
+
+            if (!filter_var($email, FILTER_VALIDATE_EMAIL) || self::length($email) > 190) {
+                $errors['email'] = 'Укажите корректный email.';
+            }
+        }
+
+        if ($errors !== []) {
+            throw ApiException::validationFailed($errors);
+        }
+
+        return [
+            'email' => (string) $email,
+            'password' => (string) $password,
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     * @return array{name?: string, email?: string}
+     */
+    public static function profileUpdate(array $data): array
+    {
+        $errors = [];
+        $result = [];
+
+        if (array_key_exists('name', $data)) {
+            if (!is_string($data['name'])) {
+                $errors['name'] = 'Имя должно быть строкой.';
+            } else {
+                $name = trim($data['name']);
+                $length = self::length($name);
+
+                if ($length < 2 || $length > 100) {
+                    $errors['name'] = 'Имя должно содержать от 2 до 100 символов.';
+                } else {
+                    $result['name'] = $name;
+                }
+            }
+        }
+
+        if (array_key_exists('email', $data)) {
+            if (!is_string($data['email'])) {
+                $errors['email'] = 'Email должен быть строкой.';
+            } else {
+                $email = mb_strtolower(trim($data['email']));
+
+                if (!filter_var($email, FILTER_VALIDATE_EMAIL) || self::length($email) > 190) {
+                    $errors['email'] = 'Укажите корректный email.';
+                } else {
+                    $result['email'] = $email;
+                }
+            }
+        }
+
+        if ($errors !== []) {
+            throw ApiException::validationFailed($errors);
+        }
+
+        if ($result === []) {
+            throw ApiException::validationFailed([
+                'profile' => 'Передайте хотя бы одно разрешённое поле: name или email.',
+            ]);
+        }
+
+        return $result;
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     * @return array{current_password: string, password: string}
+     */
+    public static function passwordChange(array $data): array
+    {
+        $errors = [];
+        $currentPassword = self::stringValue($data, 'current_password', $errors);
+        $password = self::stringValue($data, 'password', $errors);
+        $confirmation = self::stringValue($data, 'password_confirmation', $errors);
+
+        if ($password !== null) {
+            $passwordError = self::passwordError($password);
+
+            if ($passwordError !== null) {
+                $errors['password'] = $passwordError;
+            }
+        }
+
+        if ($password !== null && $confirmation !== null && $password !== $confirmation) {
+            $errors['password_confirmation'] = 'Подтверждение пароля не совпадает.';
+        }
+
+        if ($errors !== []) {
+            throw ApiException::validationFailed($errors);
+        }
+
+        return [
+            'current_password' => (string) $currentPassword,
+            'password' => (string) $password,
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     * @param array<string, string> $errors
+     */
+    private static function stringValue(array $data, string $field, array &$errors): ?string
+    {
+        if (!array_key_exists($field, $data) || !is_string($data[$field]) || trim($data[$field]) === '') {
+            $errors[$field] = 'Поле обязательно для заполнения.';
+            return null;
+        }
+
+        return $data[$field];
+    }
+
+    private static function passwordError(string $password): ?string
+    {
+        if (self::length($password) < 8) {
+            return 'Пароль должен содержать минимум 8 символов.';
+        }
+
+        if (preg_match('/\p{Lu}/u', $password) !== 1) {
+            return 'Пароль должен содержать хотя бы одну заглавную букву.';
+        }
+
+        if (preg_match('/\p{Ll}/u', $password) !== 1) {
+            return 'Пароль должен содержать хотя бы одну строчную букву.';
+        }
+
+        if (preg_match('/\p{Nd}/u', $password) !== 1) {
+            return 'Пароль должен содержать хотя бы одну цифру.';
+        }
+
+        if (preg_match('/[\p{P}\p{S}]/u', $password) !== 1) {
+            return 'Пароль должен содержать хотя бы один спецсимвол.';
+        }
+
+        return null;
+    }
+
+    private static function length(string $value): int
+    {
+        return function_exists('mb_strlen') ? mb_strlen($value) : strlen($value);
+    }
+}

@@ -117,19 +117,26 @@ final class UserRepository
         );
     }
 
-    public function updatePasswordAndSessionVersion(int $id, string $passwordHash, int $sessionVersion): void
+    public function updatePasswordAndIncrementSessionVersion(int $id, string $passwordHash): int
     {
         $this->database->execute(
             'UPDATE users
-             SET password_hash = :password_hash, session_version = :session_version, updated_at = :updated_at
+             SET password_hash = :password_hash, session_version = session_version + 1, updated_at = :updated_at
              WHERE id = :id',
             [
                 'password_hash' => $passwordHash,
-                'session_version' => $sessionVersion,
                 'updated_at' => time(),
                 'id' => $id,
             ]
         );
+
+        $user = $this->findById($id);
+
+        if ($user === null) {
+            throw new PDOException('Failed to load user after password update.');
+        }
+
+        return (int) $user['session_version'];
     }
 
     private function isDuplicateKey(PDOException $exception): bool

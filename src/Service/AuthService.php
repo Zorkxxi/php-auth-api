@@ -121,10 +121,8 @@ final class AuthService
             ]);
         }
 
-        $newVersion = (int) $user['session_version'] + 1;
         $newHash = password_hash($newPassword, PASSWORD_DEFAULT);
-
-        $this->users->updatePasswordAndSessionVersion((int) $user['id'], $newHash, $newVersion);
+        $newVersion = $this->users->updatePasswordAndIncrementSessionVersion((int) $user['id'], $newHash);
 
         $this->sessions->regenerate();
         $_SESSION['user_id'] = (int) $user['id'];

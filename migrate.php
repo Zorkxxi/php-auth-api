@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Database\ConnectionFactory;
+use App\Database\Database;
 
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
@@ -50,7 +51,7 @@ foreach ($files as $file) {
     echo "applied {$migration}\n";
 }
 
-function createMigrationsTable($database, string $driver): void
+function createMigrationsTable(Database $database, string $driver): void
 {
     if ($driver === 'sqlite') {
         $database->execute(

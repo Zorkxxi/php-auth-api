@@ -37,7 +37,7 @@ foreach ($files as $file) {
         $sql = convertMysqlSqlToSqlite($sql);
     }
 
-    $database->transaction(static function () use ($database, $sql, $migration): void {
+    $applyMigration = static function () use ($database, $sql, $migration): void {
         foreach (splitStatements($sql) as $statement) {
             $database->execute($statement);
         }
@@ -46,7 +46,15 @@ foreach ($files as $file) {
             'INSERT INTO schema_migrations (migration, applied_at) VALUES (:migration, :applied_at)',
             ['migration' => $migration, 'applied_at' => time()]
         );
-    });
+    };
+
+    // MySQL commits DDL implicitly, so wrapping these migrations in a transaction
+    // makes PDO::commit() fail after the first CREATE statement.
+    if ($driver === 'sqlite') {
+        $database->transaction($applyMigration);
+    } else {
+        $applyMigration();
+    }
 
     echo "applied {$migration}\n";
 }

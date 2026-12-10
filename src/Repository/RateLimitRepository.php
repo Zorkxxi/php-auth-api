@@ -14,10 +14,18 @@ final class RateLimitRepository
 
     public function recordLoginFailure(string $ip, string $email): void
     {
-        $this->database->execute(
-            'INSERT INTO login_attempts (ip, email, created_at) VALUES (:ip, :email, :created_at)',
-            ['ip' => $ip, 'email' => $email, 'created_at' => time()]
-        );
+        $now = time();
+
+        $this->database->transaction(function () use ($ip, $email, $now): void {
+            $this->database->execute(
+                'INSERT INTO login_attempts (ip, email, created_at) VALUES (:ip, :email, :created_at)',
+                ['ip' => $ip, 'email' => $email, 'created_at' => $now]
+            );
+            $this->database->execute(
+                'INSERT INTO login_failure_events (ip, email, created_at) VALUES (:ip, :email, :created_at)',
+                ['ip' => $ip, 'email' => $email, 'created_at' => $now]
+            );
+        });
     }
 
     public function countLoginFailures(string $ip, string $email, int $since): int
@@ -44,7 +52,7 @@ final class RateLimitRepository
     public function countAccountLoginFailures(string $email, int $since): int
     {
         $row = $this->database->fetch(
-            'SELECT COUNT(*) AS aggregate FROM login_attempts
+            'SELECT COUNT(*) AS aggregate FROM login_failure_events
              WHERE email = :email AND created_at >= :since',
             ['email' => $email, 'since' => $since]
         );
@@ -55,7 +63,7 @@ final class RateLimitRepository
     public function lastAccountLoginFailureAt(string $email): ?int
     {
         $row = $this->database->fetch(
-            'SELECT MAX(created_at) AS last_attempt FROM login_attempts WHERE email = :email',
+            'SELECT MAX(created_at) AS last_attempt FROM login_failure_events WHERE email = :email',
             ['email' => $email]
         );
 
@@ -65,7 +73,7 @@ final class RateLimitRepository
     public function countIpLoginFailures(string $ip, int $since): int
     {
         $row = $this->database->fetch(
-            'SELECT COUNT(*) AS aggregate FROM login_attempts
+            'SELECT COUNT(*) AS aggregate FROM login_failure_events
              WHERE ip = :ip AND created_at >= :since',
             ['ip' => $ip, 'since' => $since]
         );
@@ -76,7 +84,7 @@ final class RateLimitRepository
     public function lastIpLoginFailureAt(string $ip): ?int
     {
         $row = $this->database->fetch(
-            'SELECT MAX(created_at) AS last_attempt FROM login_attempts WHERE ip = :ip',
+            'SELECT MAX(created_at) AS last_attempt FROM login_failure_events WHERE ip = :ip',
             ['ip' => $ip]
         );
 
@@ -187,6 +195,7 @@ final class RateLimitRepository
     public function deleteExpired(int $cutoff): void
     {
         $this->database->execute('DELETE FROM login_attempts WHERE created_at < :cutoff', ['cutoff' => $cutoff]);
+        $this->database->execute('DELETE FROM login_failure_events WHERE created_at < :cutoff', ['cutoff' => $cutoff]);
         $this->database->execute('DELETE FROM registration_attempts WHERE created_at < :cutoff', ['cutoff' => $cutoff]);
         $this->database->execute('DELETE FROM password_change_attempts WHERE created_at < :cutoff', ['cutoff' => $cutoff]);
         $this->database->execute('DELETE FROM form_token_requests WHERE created_at < :cutoff', ['cutoff' => $cutoff]);

@@ -136,6 +136,6 @@ final class UserRepository
     {
         $driverCode = $exception->errorInfo[1] ?? null;
 
-        return $exception->getCode() === '23000' && in_array($driverCode, [1062, 2067], true);
+        return $exception->getCode() === '23000' && in_array($driverCode, [1062, 2067, 19], true);
     }
 }

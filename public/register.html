@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Регистрация</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body data-page="register">
+<main class="container">
+    <nav class="nav">
+        <a href="/">Главная</a>
+        <a href="/login">Вход</a>
+    </nav>
+
+    <h1>Регистрация</h1>
+    <form id="register-form" novalidate>
+        <input class="hp" id="register-website" name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+        <label for="register-name">Имя</label>
+        <input id="register-name" name="name" type="text" autocomplete="name" required maxlength="100">
+
+        <label for="register-email">Email</label>
+        <input id="register-email" name="email" type="email" autocomplete="email" required maxlength="190">
+
+        <label for="register-password">Пароль</label>
+        <input id="register-password" name="password" type="password" autocomplete="new-password" required>
+
+        <label for="register-password-confirmation">Повторите пароль</label>
+        <input id="register-password-confirmation" name="password_confirmation" type="password" autocomplete="new-password" required>
+
+        <p class="hint">Пароль: минимум 8 символов, заглавная и строчная буквы, цифра и спецсимвол.</p>
+        <button id="register-submit" type="submit" disabled>Зарегистрироваться</button>
+    </form>
+
+    <p id="form-status" role="status"></p>
+    <ul id="form-errors" class="errors"></ul>
+</main>
+<script src="/app.js" defer></script>
+</body>
+</html>

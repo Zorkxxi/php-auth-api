@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Профиль</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body data-page="profile">
+<main class="container">
+    <nav class="nav">
+        <a href="/">Главная</a>
+    </nav>
+
+    <h1>Профиль</h1>
+    <section>
+        <p>Имя: <span id="profile-name-view"></span></p>
+        <p>Email: <span id="profile-email-view"></span></p>
+        <button id="logout-button" type="button" disabled>Выйти</button>
+    </section>
+
+    <h2>Изменить профиль</h2>
+    <form id="profile-form" novalidate>
+        <input class="hp" id="profile-website" name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+        <label for="profile-name">Имя</label>
+        <input id="profile-name" name="name" type="text" autocomplete="name" required maxlength="100">
+
+        <label for="profile-email">Email</label>
+        <input id="profile-email" name="email" type="email" autocomplete="email" required maxlength="190">
+
+        <button id="profile-submit" type="submit" disabled>Сохранить</button>
+    </form>
+
+    <h2>Сменить пароль</h2>
+    <form id="password-form" novalidate>
+        <input class="hp" id="password-website" name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+        <label for="current-password">Текущий пароль</label>
+        <input id="current-password" name="current_password" type="password" autocomplete="current-password" required>
+
+        <label for="new-password">Новый пароль</label>
+        <input id="new-password" name="password" type="password" autocomplete="new-password" required>
+
+        <label for="new-password-confirmation">Повторите новый пароль</label>
+        <input id="new-password-confirmation" name="password_confirmation" type="password" autocomplete="new-password" required>
+
+        <button id="password-submit" type="submit" disabled>Сменить пароль</button>
+    </form>
+
+    <p id="form-status" role="status"></p>
+    <ul id="form-errors" class="errors"></ul>
+</main>
+<script src="/app.js" defer></script>
+</body>
+</html>

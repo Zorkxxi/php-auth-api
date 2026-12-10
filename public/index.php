@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Controller\AuthController;
+use App\Controller\ClientController;
 use App\Controller\ProfileController;
 use App\Controller\SecurityController;
 use App\Database\ConnectionFactory;
@@ -27,7 +28,6 @@ try {
     $config = require dirname(__DIR__) . '/config.php';
     $database = ConnectionFactory::create($config['db']);
     $sessions = new SessionManager((bool) $config['session']['secure']);
-    $sessions->start();
 
     $users = new UserRepository($database);
     $rateLimits = new RateLimitRepository($database);
@@ -42,9 +42,17 @@ try {
     $authController = new AuthController($auth, $rateLimiter, $formTokens);
     $profileController = new ProfileController($auth, $formTokens);
     $securityController = new SecurityController($csrf, $formTokens);
+    $clientController = new ClientController();
 
     $router = new Router();
     $router->addGlobalMiddleware(new SecurityHeadersMiddleware());
+
+    $router->add('GET', '/', static fn (Request $request): Response => $clientController->page('index.html'));
+    $router->add('GET', '/login', static fn (Request $request): Response => $clientController->page('login.html'));
+    $router->add('GET', '/register', static fn (Request $request): Response => $clientController->page('register.html'));
+    $router->add('GET', '/profile', static fn (Request $request): Response => $clientController->page('profile.html'));
+    $router->add('GET', '/app.js', static fn (Request $request): Response => $clientController->asset('app.js'));
+    $router->add('GET', '/styles.css', static fn (Request $request): Response => $clientController->asset('styles.css'));
 
     $router->add('GET', '/api/form-token', [$securityController, 'formToken']);
     $router->add('POST', '/api/register', [$authController, 'register'], [$csrfMiddleware]);

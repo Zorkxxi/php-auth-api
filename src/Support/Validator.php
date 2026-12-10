@@ -8,6 +8,8 @@ use App\Http\ApiException;
 
 final class Validator
 {
+    private const PASSWORD_MAX_BYTES = 72;
+
     /**
      * @param array<string, mixed> $data
      * @return array{name: string, email: string, password: string}
@@ -190,6 +192,12 @@ final class Validator
     {
         if (self::length($password) < 8) {
             return 'Пароль должен содержать минимум 8 символов.';
+        }
+
+        // bcrypt silently truncates input at 72 bytes. Longer passwords add no entropy,
+        // only hashing cost that can be abused for DoS; rejecting them removes truncation ambiguity.
+        if (strlen($password) > self::PASSWORD_MAX_BYTES) {
+            return 'Пароль должен содержать не более 72 байт.';
         }
 
         if (preg_match('/\p{Lu}/u', $password) !== 1) {

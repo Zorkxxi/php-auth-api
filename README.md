@@ -104,7 +104,7 @@ public/index.php
 - **CSRF:** synchronizer token в серверной сессии. Все мутирующие эндпоинты (`POST`, `PATCH`, включая logout) требуют заголовок `X-CSRF-Token` или поле `_csrf`. Session-cookie имеет `HttpOnly` и `SameSite=Lax`.
 - **Session fixation:** `session_regenerate_id(true)` выполняется при входе и при смене пароля. `session.use_strict_mode=1`.
 - **Инвалидация сессий:** у пользователя есть `session_version`. При смене пароля версия увеличивается; текущая сессия получает новую версию, остальные становятся недействительными.
-- **Пароли:** `password_hash(PASSWORD_DEFAULT)`, `password_verify`, прозрачный rehash через `password_needs_rehash` при входе. Политика: минимум 8 символов, заглавная и строчная буквы, цифра, спецсимвол.
+- **Пароли:** `password_hash(PASSWORD_DEFAULT)`, `password_verify`, прозрачный rehash через `password_needs_rehash` при входе. Политика: минимум 8 символов, заглавная и строчная буквы, цифра, спецсимвол, максимум 72 байта.
 - **Уникальность email:** `UNIQUE` на уровне БД и обработка duplicate key. Это закрывает race condition в отличие от последовательности SELECT + INSERT.
 - **Rate limiting входа:** неудачи записываются в `login_attempts` по паре IP + email. После 5 неудач применяется прогрессивный backoff с ответом 429 и `Retry-After`; успешный вход очищает счётчик.
 - **Throttle регистрации:** не более 10 обращений к регистрации с одного IP за 10 минут.
@@ -114,6 +114,8 @@ public/index.php
 - **XSS:** API всегда отвечает `application/json`, установлен `X-Content-Type-Options: nosniff`. В клиенте данные выводятся через `textContent`, без `innerHTML`.
 - **Заголовки:** `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, CSP без inline scripts/styles, `Permissions-Policy`, `Cache-Control: no-store`.
 - **Ошибки:** единый JSON-конверт `{error: {code, message, fields?}}`; stack traces наружу не возвращаются.
+
+Ограничение в 72 байта — осознанная граница bcrypt: алгоритм молча отбрасывает всё, что выходит за её пределы. Более длинный ввод не добавляет энтропии, но увеличивает стоимость хеширования и расширяет DoS-поверхность; точный предел убирает неоднозначность усечения. Argon2id осознанно не фиксируется сейчас: приложение использует `PASSWORD_DEFAULT`, а уже реализованный rehash через `password_needs_rehash` при входе сделает будущий переход на новый алгоритм прозрачным для существующих пользователей.
 
 ## Эндпоинты
 

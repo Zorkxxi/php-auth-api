@@ -4,15 +4,21 @@ declare(strict_types=1);
 
 use App\Controller\AuthController;
 use App\Controller\ProfileController;
+use App\Controller\SecurityController;
 use App\Database\ConnectionFactory;
 use App\Http\ApiException;
 use App\Http\Request;
 use App\Http\Response;
 use App\Middleware\AuthMiddleware;
+use App\Middleware\CsrfMiddleware;
 use App\Middleware\SecurityHeadersMiddleware;
+use App\Repository\RateLimitRepository;
 use App\Repository\UserRepository;
 use App\Routing\Router;
 use App\Service\AuthService;
+use App\Service\CsrfToken;
+use App\Service\FormTokenService;
+use App\Service\RateLimiter;
 use App\Service\SessionManager;
 
 require dirname(__DIR__) . '/src/autoload.php';
@@ -24,21 +30,29 @@ try {
     $sessions->start();
 
     $users = new UserRepository($database);
+    $rateLimits = new RateLimitRepository($database);
     $auth = new AuthService($users, $sessions);
-    $authMiddleware = new AuthMiddleware($auth);
+    $csrf = new CsrfToken($sessions);
+    $formTokens = new FormTokenService($sessions);
+    $rateLimiter = new RateLimiter($rateLimits);
 
-    $authController = new AuthController($auth);
-    $profileController = new ProfileController($auth);
+    $authMiddleware = new AuthMiddleware($auth);
+    $csrfMiddleware = new CsrfMiddleware($csrf);
+
+    $authController = new AuthController($auth, $rateLimiter, $formTokens);
+    $profileController = new ProfileController($auth, $formTokens);
+    $securityController = new SecurityController($csrf, $formTokens);
 
     $router = new Router();
     $router->addGlobalMiddleware(new SecurityHeadersMiddleware());
 
-    $router->add('POST', '/api/register', [$authController, 'register']);
-    $router->add('POST', '/api/login', [$authController, 'login']);
-    $router->add('POST', '/api/logout', [$authController, 'logout'], [$authMiddleware]);
+    $router->add('GET', '/api/form-token', [$securityController, 'formToken']);
+    $router->add('POST', '/api/register', [$authController, 'register'], [$csrfMiddleware]);
+    $router->add('POST', '/api/login', [$authController, 'login'], [$csrfMiddleware]);
+    $router->add('POST', '/api/logout', [$authController, 'logout'], [$csrfMiddleware, $authMiddleware]);
     $router->add('GET', '/api/me', [$profileController, 'show'], [$authMiddleware]);
-    $router->add('PATCH', '/api/me', [$profileController, 'update'], [$authMiddleware]);
-    $router->add('POST', '/api/me/password', [$profileController, 'changePassword'], [$authMiddleware]);
+    $router->add('PATCH', '/api/me', [$profileController, 'update'], [$csrfMiddleware, $authMiddleware]);
+    $router->add('POST', '/api/me/password', [$profileController, 'changePassword'], [$csrfMiddleware, $authMiddleware]);
 
     $response = $router->dispatch(Request::fromGlobals());
 } catch (ApiException $exception) {

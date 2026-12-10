@@ -8,17 +8,22 @@ use App\Http\Request;
 use App\Http\Response;
 use App\Service\CsrfToken;
 use App\Service\FormTokenService;
+use App\Service\RateLimiter;
 
 final class SecurityController
 {
     public function __construct(
         private readonly CsrfToken $csrf,
         private readonly FormTokenService $formTokens,
+        private readonly RateLimiter $rateLimiter,
     ) {
     }
 
     public function formToken(Request $request): Response
     {
+        $this->rateLimiter->assertFormTokenAllowed($request->ip());
+        $this->rateLimiter->recordFormTokenRequest($request->ip());
+
         $formToken = $this->formTokens->issue();
 
         return Response::json([

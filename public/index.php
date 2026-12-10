@@ -40,8 +40,8 @@ try {
     $csrfMiddleware = new CsrfMiddleware($csrf);
 
     $authController = new AuthController($auth, $rateLimiter, $formTokens);
-    $profileController = new ProfileController($auth, $formTokens);
-    $securityController = new SecurityController($csrf, $formTokens);
+    $profileController = new ProfileController($auth, $formTokens, $rateLimiter);
+    $securityController = new SecurityController($csrf, $formTokens, $rateLimiter);
     $clientController = new ClientController();
 
     $router = new Router();

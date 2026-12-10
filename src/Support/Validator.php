@@ -209,8 +209,8 @@ final class Validator
             return 'Пароль должен содержать минимум 8 символов.';
         }
 
-        // bcrypt silently truncates input at 72 bytes. Longer passwords add no entropy,
-        // only hashing cost that can be abused for DoS; rejecting them removes truncation ambiguity.
+        // bcrypt silently truncates input at 72 bytes. Longer passwords add no entropy;
+        // rejecting them removes ambiguity instead of silently accepting a shorter effective secret.
         if (strlen($password) > self::PASSWORD_MAX_BYTES) {
             return 'Пароль должен содержать не более 72 байт.';
         }

@@ -1,5 +1,6 @@
 /var/
 /.env
 /vendor/
+/cookies.txt
 .DS_Store
 Thumbs.db

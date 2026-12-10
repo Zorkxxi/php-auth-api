@@ -14,7 +14,7 @@ final class RateLimiter
     private const LOGIN_BASE_DELAY_SECONDS = 15;
     private const LOGIN_MAX_DELAY_SECONDS = 900;
     private const REGISTER_WINDOW_SECONDS = 600;
-    private const REGISTER_THRESHOLD = 5;
+    private const REGISTER_THRESHOLD = 10;
 
     public function __construct(private readonly RateLimitRepository $attempts)
     {

@@ -30,7 +30,7 @@ final class Validator
         }
 
         if ($email !== null) {
-            $email = mb_strtolower(trim($email));
+            $email = self::lower(trim($email));
 
             if (!filter_var($email, FILTER_VALIDATE_EMAIL) || self::length($email) > 190) {
                 $errors['email'] = 'Укажите корректный email.';
@@ -71,7 +71,7 @@ final class Validator
         $password = self::stringValue($data, 'password', $errors);
 
         if ($email !== null) {
-            $email = mb_strtolower(trim($email));
+            $email = self::lower(trim($email));
 
             if (!filter_var($email, FILTER_VALIDATE_EMAIL) || self::length($email) > 190) {
                 $errors['email'] = 'Укажите корректный email.';
@@ -116,7 +116,7 @@ final class Validator
             if (!is_string($data['email'])) {
                 $errors['email'] = 'Email должен быть строкой.';
             } else {
-                $email = mb_strtolower(trim($data['email']));
+                $email = self::lower(trim($data['email']));
 
                 if (!filter_var($email, FILTER_VALIDATE_EMAIL) || self::length($email) > 190) {
                     $errors['email'] = 'Укажите корректный email.';
@@ -209,6 +209,11 @@ final class Validator
         }
 
         return null;
+    }
+
+    private static function lower(string $value): string
+    {
+        return function_exists('mb_strtolower') ? mb_strtolower($value) : strtolower($value);
     }
 
     private static function length(string $value): int

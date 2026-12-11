@@ -141,8 +141,6 @@ final class UserRepository
 
     private function isDuplicateKey(PDOException $exception): bool
     {
-        $driverCode = $exception->errorInfo[1] ?? null;
-
-        return $exception->getCode() === '23000' && in_array($driverCode, [1062, 2067, 19], true);
+        return $exception->getCode() === '23000' && (int) ($exception->errorInfo[1] ?? 0) === 1062;
     }
 }

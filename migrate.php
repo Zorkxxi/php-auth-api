@@ -14,9 +14,8 @@ require __DIR__ . '/src/autoload.php';
 
 $config = require __DIR__ . '/config.php';
 $database = ConnectionFactory::create($config['db']);
-$driver = $database->driver();
 
-createMigrationsTable($database, $driver);
+createMigrationsTable($database);
 
 $appliedRows = $database->fetchAll('SELECT migration FROM schema_migrations');
 $applied = array_column($appliedRows, 'migration');
@@ -33,62 +32,26 @@ foreach ($files as $file) {
 
     $sql = (string) file_get_contents($file);
 
-    if ($driver === 'sqlite') {
-        $sql = convertMysqlSqlToSqlite($sql);
+    foreach (splitStatements($sql) as $statement) {
+        $database->execute($statement);
     }
 
-    $applyMigration = static function () use ($database, $sql, $migration): void {
-        foreach (splitStatements($sql) as $statement) {
-            $database->execute($statement);
-        }
-
-        $database->execute(
-            'INSERT INTO schema_migrations (migration, applied_at) VALUES (:migration, :applied_at)',
-            ['migration' => $migration, 'applied_at' => time()]
-        );
-    };
-
-    // MySQL commits DDL implicitly, so wrapping these migrations in a transaction
-    // makes PDO::commit() fail after the first CREATE statement.
-    if ($driver === 'sqlite') {
-        $database->transaction($applyMigration);
-    } else {
-        $applyMigration();
-    }
+    $database->execute(
+        'INSERT INTO schema_migrations (migration, applied_at) VALUES (:migration, :applied_at)',
+        ['migration' => $migration, 'applied_at' => time()]
+    );
 
     echo "applied {$migration}\n";
 }
 
-function createMigrationsTable(Database $database, string $driver): void
+function createMigrationsTable(Database $database): void
 {
-    if ($driver === 'sqlite') {
-        $database->execute(
-            'CREATE TABLE IF NOT EXISTS schema_migrations (
-                migration VARCHAR(255) NOT NULL PRIMARY KEY,
-                applied_at INTEGER NOT NULL
-            )'
-        );
-
-        return;
-    }
-
     $database->execute(
         'CREATE TABLE IF NOT EXISTS schema_migrations (
             migration VARCHAR(255) NOT NULL PRIMARY KEY,
             applied_at INTEGER NOT NULL
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
     );
-}
-
-function convertMysqlSqlToSqlite(string $sql): string
-{
-    $sql = (string) preg_replace(
-        '/\bINTEGER\s+NOT\s+NULL\s+AUTO_INCREMENT\s+PRIMARY\s+KEY\b/i',
-        'INTEGER PRIMARY KEY AUTOINCREMENT',
-        $sql
-    );
-
-    return (string) preg_replace('/\)\s*ENGINE\s*=[^;]+;/i', ');', $sql);
 }
 
 /**

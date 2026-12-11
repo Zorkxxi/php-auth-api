@@ -73,11 +73,6 @@ final class Database
         return $this->pdo->lastInsertId();
     }
 
-    public function driver(): string
-    {
-        return (string) $this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
-    }
-
     /**
      * @template T
      * @param callable(): T $callback

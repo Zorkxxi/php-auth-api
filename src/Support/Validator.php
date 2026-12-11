@@ -194,16 +194,16 @@ final class Validator
             return 'Имя не должно содержать управляющие символы.';
         }
 
-        // Limit display names to characters commonly used in person names.
-        // This is a data-quality rule; safe rendering still belongs to the output layer.
-        if (preg_match('/^[\p{L}\p{N} \-\']+$/u', $name) !== 1) {
-            return 'Имя может содержать только буквы, цифры, пробелы, дефисы и апострофы.';
-        }
-
         $length = self::length(trim($name));
 
         if ($length < 2 || $length > 100) {
             return 'Имя должно содержать от 2 до 100 символов.';
+        }
+
+        // Limit display names to characters commonly used in person names.
+        // This is a data-quality rule; safe rendering still belongs to the output layer.
+        if (preg_match('/^[\p{L}\p{N} \-\']+$/u', $name) !== 1) {
+            return 'Имя может содержать только буквы, цифры, пробелы, дефисы и апострофы.';
         }
 
         return null;

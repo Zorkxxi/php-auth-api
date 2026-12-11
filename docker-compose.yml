@@ -25,9 +25,10 @@ services:
       DB_DATABASE: ${DB_DATABASE:-auth_api}
       DB_USERNAME: ${DB_USERNAME:-auth_user}
       DB_PASSWORD: ${DB_PASSWORD:-auth_dev_password}
-      SESSION_SECURE: "false"
+      SESSION_SECURE: "${SESSION_SECURE:-false}"
+      TRUSTED_PROXIES: "${TRUSTED_PROXIES:-}"
     ports:
-      - "8080:8000"
+      - "${APP_PORT:-8080}:8000"
     command: sh -c "php migrate.php && php -S 0.0.0.0:8000 -t public public/index.php"
 
 volumes:

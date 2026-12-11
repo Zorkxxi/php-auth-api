@@ -22,7 +22,10 @@ final class Request
     ) {
     }
 
-    public static function fromGlobals(): self
+    /**
+     * @param array<int, string> $trustedProxies
+     */
+    public static function fromGlobals(array $trustedProxies = []): self
     {
         $headers = [];
 
@@ -44,7 +47,8 @@ final class Request
         $uri = $_SERVER['REQUEST_URI'] ?? '/';
         $path = parse_url(is_string($uri) ? $uri : '/', PHP_URL_PATH);
         $method = strtoupper(is_string($_SERVER['REQUEST_METHOD'] ?? null) ? $_SERVER['REQUEST_METHOD'] : 'GET');
-        $ip = is_string($_SERVER['REMOTE_ADDR'] ?? null) ? $_SERVER['REMOTE_ADDR'] : '0.0.0.0';
+        $remoteIp = is_string($_SERVER['REMOTE_ADDR'] ?? null) ? $_SERVER['REMOTE_ADDR'] : '0.0.0.0';
+        $ip = self::resolveClientIp($remoteIp, $headers['x-forwarded-for'] ?? null, $trustedProxies);
 
         return new self(
             $method,
@@ -90,6 +94,109 @@ final class Request
         $this->jsonBody = $decoded;
 
         return $this->jsonBody;
+    }
+
+    /**
+     * @param array<int, string> $trustedProxies
+     */
+    private static function resolveClientIp(string $remoteIp, ?string $forwardedFor, array $trustedProxies): string
+    {
+        if ($forwardedFor === null || trim($forwardedFor) === '' || !self::isTrustedProxy($remoteIp, $trustedProxies)) {
+            return $remoteIp;
+        }
+
+        $candidates = [];
+
+        foreach (explode(',', $forwardedFor) as $candidate) {
+            $candidate = trim($candidate);
+
+            if (!filter_var($candidate, FILTER_VALIDATE_IP)) {
+                return $remoteIp;
+            }
+
+            $candidates[] = $candidate;
+        }
+
+        for ($index = count($candidates) - 1; $index >= 0; $index--) {
+            if (!self::isTrustedProxy($candidates[$index], $trustedProxies)) {
+                return $candidates[$index];
+            }
+        }
+
+        return $remoteIp;
+    }
+
+    /**
+     * @param array<int, string> $trustedProxies
+     */
+    private static function isTrustedProxy(string $ip, array $trustedProxies): bool
+    {
+        if (!filter_var($ip, FILTER_VALIDATE_IP)) {
+            return false;
+        }
+
+        foreach ($trustedProxies as $proxy) {
+            $proxy = trim($proxy);
+
+            if ($proxy === '') {
+                continue;
+            }
+
+            if (str_contains($proxy, '/')) {
+                if (self::ipMatchesCidr($ip, $proxy)) {
+                    return true;
+                }
+
+                continue;
+            }
+
+            $packedIp = inet_pton($ip);
+            $packedProxy = inet_pton($proxy);
+
+            if ($packedIp !== false && $packedProxy !== false && $packedIp === $packedProxy) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static function ipMatchesCidr(string $ip, string $cidr): bool
+    {
+        $parts = explode('/', $cidr);
+
+        if (count($parts) !== 2 || !filter_var($parts[0], FILTER_VALIDATE_IP) || !ctype_digit($parts[1])) {
+            return false;
+        }
+
+        $packedIp = inet_pton($ip);
+        $packedNetwork = inet_pton($parts[0]);
+
+        if ($packedIp === false || $packedNetwork === false || strlen($packedIp) !== strlen($packedNetwork)) {
+            return false;
+        }
+
+        $prefixLength = (int) $parts[1];
+        $addressLength = strlen($packedNetwork) * 8;
+
+        if ($prefixLength > $addressLength) {
+            return false;
+        }
+
+        $wholeBytes = intdiv($prefixLength, 8);
+        $remainingBits = $prefixLength % 8;
+
+        if ($wholeBytes > 0 && substr($packedIp, 0, $wholeBytes) !== substr($packedNetwork, 0, $wholeBytes)) {
+            return false;
+        }
+
+        if ($remainingBits === 0) {
+            return true;
+        }
+
+        $mask = (0xff << (8 - $remainingBits)) & 0xff;
+
+        return (ord($packedIp[$wholeBytes]) & $mask) === (ord($packedNetwork[$wholeBytes]) & $mask);
     }
 
     public function ip(): string

@@ -47,8 +47,11 @@ php -S 127.0.0.1:8080 -t public public/index.php
 | `DB_USERNAME` | `auth_user` | пользователь MySQL |
 | `DB_PASSWORD` | `auth_dev_password` | пароль MySQL для локального окружения |
 | `SESSION_SECURE` | `false` | выставлять session-cookie только по HTTPS |
+| `TRUSTED_PROXIES` | пусто | список доверенных reverse proxy через запятую; поддерживаются IP и CIDR |
 
 Для HTTPS-окружения `SESSION_SECURE` нужно установить в `true`. Значение `false` по умолчанию выбрано для `localhost`, иначе браузер не отправил бы Secure-cookie по HTTP.
+
+В production-развёртывании за reverse proxy перечислите его адреса в `TRUSTED_PROXIES`, иначе все rate-limit лимиты будут применяться к адресу proxy, а не клиента. Для доверенного непосредственного пира приложение берёт последний недоверенный корректный IP из `X-Forwarded-For`; без настроенного доверия или при повреждённом заголовке `X-Forwarded-For` полностью игнорируется. Эта настройка влияет только на определение client IP, поэтому при терминации HTTPS на proxy `SESSION_SECURE=true` всё равно задаётся явно.
 
 В `docker-compose.yml` параметры БД также можно переопределить через `DB_DATABASE`, `DB_USERNAME` и `DB_PASSWORD`; значения по умолчанию предназначены только для локального окружения.
 

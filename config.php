@@ -13,4 +13,8 @@ return [
     'session' => [
         'secure' => filter_var(getenv('SESSION_SECURE') ?: 'false', FILTER_VALIDATE_BOOLEAN),
     ],
+    'trusted_proxies' => array_values(array_filter(array_map(
+        static fn (string $proxy): string => trim($proxy),
+        explode(',', (string) (getenv('TRUSTED_PROXIES') ?: ''))
+    ))),
 ];

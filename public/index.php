@@ -62,7 +62,7 @@ try {
     $router->add('PATCH', '/api/me', [$profileController, 'update'], [$csrfMiddleware, $authMiddleware]);
     $router->add('POST', '/api/me/password', [$profileController, 'changePassword'], [$csrfMiddleware, $authMiddleware]);
 
-    $response = $router->dispatch(Request::fromGlobals());
+    $response = $router->dispatch(Request::fromGlobals($config['trusted_proxies']));
 } catch (ApiException $exception) {
     $response = SecurityHeadersMiddleware::apply(errorResponse($exception));
 } catch (Throwable) {
